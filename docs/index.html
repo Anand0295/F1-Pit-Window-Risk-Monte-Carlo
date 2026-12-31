@@ -24,12 +24,12 @@
     .btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.82rem; text-decoration: none; cursor: pointer; font-weight: 500; min-height: 40px; display: inline-flex; align-items: center; }
     .btn:hover, .btn.active-btn { border-color: var(--cyan); color: var(--cyan); }
     .btn-primary { background: #0284c7; color: #fff; border: 1px solid #0284c7; }
-    .btn-primary:hover { color: #fff; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; min-width: 0; margin-bottom: 1.25rem; }
     .sim-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
     .sim-controls-row { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
     .sim-viewport-wrap { position: relative; width: 100%; height: 390px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: #05070a; }
     #world3d { width: 100%; height: 100%; }
+    .minimap-overlay { position: absolute; right: 12px; bottom: 12px; background: rgba(7, 9, 13, 0.84); border: 1px solid var(--border); border-radius: 8px; padding: 4px; pointer-events: none; }
     .hud-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
     .hud-cell { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.7rem; min-width: 0; }
     .hud-lbl { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -38,12 +38,15 @@
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.35rem; }
     select, input[type="range"] { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.65rem; font-size: 0.82rem; accent-color: var(--cyan); }
     .controls input[type="range"] { width: 100%; padding: 0; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
     .kpi-label { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
     .kpi-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.6rem; font-weight: 700; margin-top: 0.25rem; font-variant-numeric: tabular-nums; }
     .card-title { font-size: 0.95rem; font-weight: 600; }
     .chart-box { position: relative; width: 100%; height: 300px; }
-    @media (max-width: 640px) { body { padding: 1rem; } .sim-viewport-wrap { height: 280px; } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; text-transform: uppercase; }
+    @media (max-width: 640px) { body { padding: 1rem; } .sim-viewport-wrap { height: 280px; } .minimap-overlay { display: none; } }
   </style>
 </head>
 <body>
@@ -57,17 +60,20 @@
         <a class="pill" href="https://anand0295.github.io/Motorsport-FDIR-Fault-Detector/">FDIR Monitor</a>
         <a class="pill" href="https://anand0295.github.io/F1-SQL-Telemetry-Strategy-Engine/">SQL Engine</a>
         <a class="pill active" href="https://anand0295.github.io/F1-Pit-Window-Risk-Monte-Carlo/">Monte Carlo Risk</a>
-        <a class="pill" href="https://anand0295.github.io/F1-Race-Engineering-Command-Centre/">Command Centre</a>
+        <a class="pill" href="https://anand0295.github.io/F1-Race-Engineering-Command-Centre/">8-Tab HQ Portal</a>
       </div>
       <a class="pill" href="https://github.com/Anand0295/F1-Pit-Window-Risk-Monte-Carlo" target="_blank" rel="noopener">GitHub Repo</a>
     </nav>
 
     <header class="header-main">
       <div>
-        <div class="status"><span class="led"></span>3D UNDERCUT BATTLE · 1,000 MONTE CARLO ROLLOUTS</div>
+        <div class="status"><span class="led"></span>3D UNDERCUT BATTLE · 2,000 STOCHASTIC MONTE CARLO ROLLOUTS</div>
         <h1>F1 Pit-Window Risk &amp; Undercut Simulator</h1>
       </div>
-      <a class="btn btn-primary" href="https://github.com/Anand0295/F1-Pit-Window-Risk-Monte-Carlo/blob/main/app.py" target="_blank" rel="noopener">View NumPy Simulator (app.py)</a>
+      <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+        <button class="btn" id="rerollBtn" type="button">Run 2,000 Rollouts</button>
+        <a class="btn btn-primary" href="https://github.com/Anand0295/F1-Pit-Window-Risk-Monte-Carlo/blob/main/app.py" target="_blank" rel="noopener">View NumPy Simulator (app.py)</a>
+      </div>
     </header>
 
     <section class="card" aria-label="3D Undercut Track Simulator">
@@ -83,12 +89,16 @@
           <select id="camSel" aria-label="Camera Mode">
             <option value="orbit" selected>Orbit Cam</option>
             <option value="chase">Chase Cam</option>
+            <option value="onboard">T-Cam Onboard</option>
             <option value="heli">Helicopter Cam</option>
           </select>
         </div>
       </div>
 
-      <div class="sim-viewport-wrap"><div id="world3d"></div></div>
+      <div class="sim-viewport-wrap">
+        <div id="world3d"></div>
+        <div class="minimap-overlay"><canvas id="minimapCanvas" width="136" height="106"></canvas></div>
+      </div>
 
       <div class="hud-grid">
         <div class="hud-cell"><div class="hud-lbl">Lead Car Speed</div><div class="hud-num" id="hudLead">-- km/h</div></div>
@@ -115,6 +125,16 @@
     <section class="card">
       <div class="chart-box"><canvas id="mcChart"></canvas></div>
     </section>
+
+    <section class="card">
+      <div style="margin-bottom:0.6rem; font-weight:600;">Stochastic Undercut Quantiles (2,000 Real-Calibrated Samples)</div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Percentile</th><th>Net 3-Lap Undercut Delta</th><th>Pit-Wall Assessment</th></tr></thead>
+          <tbody id="quantBody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -140,6 +160,7 @@
       rSel.innerHTML = races.map(r => `<option value="${r}">${r}</option>`).join("");
       simCtrl = window.initF1World3D({
         containerId: "world3d",
+        minimapId: "minimapCanvas",
         tracksData,
         initialRace: races[0],
         onTick: ({ progress, activeDrivers, state, carStateFn }) => {
@@ -173,7 +194,7 @@
       document.getElementById("trVal").textContent = trf.toFixed(1) + " s";
       document.getElementById("gnVal").textContent = gn.toFixed(1) + " s/lap";
 
-      const N = 1000, deltas = [];
+      const N = 2000, deltas = [];
       for (let i = 0; i < N; i++) {
         let loss = 21.5 + gauss() * pStd;
         if (Math.random() < sc) loss *= 0.55;
@@ -185,6 +206,9 @@
       const wins = deltas.filter(d => d < 0).length;
       const winPct = (wins / N) * 100;
       const mean = deltas.reduce((s, x) => s + x, 0) / N;
+      const q10 = deltas[Math.floor(0.10 * N)];
+      const q50 = deltas[Math.floor(0.50 * N)];
+      const q90 = deltas[Math.floor(0.90 * N)];
       const p95 = deltas[Math.floor(0.95 * N)];
       document.getElementById("winOut").textContent = winPct.toFixed(1) + "%";
       document.getElementById("expOut").textContent = (mean >= 0 ? "+" : "") + mean.toFixed(2) + " s";
@@ -193,6 +217,13 @@
       decEl.textContent = winPct >= 50 ? "EXECUTE UNDERCUT" : "STAY LONG";
       decEl.style.color = winPct >= 50 ? "#22c55e" : "#ff4d4f";
 
+      document.getElementById("quantBody").innerHTML = [
+        ["P10 (Best-Case Safety Car)", q10, q10 < 0 ? "Strong Net Gain" : "Marginal"],
+        ["P50 (Median Outcome)", q50, q50 < 0 ? "Undercut Favored" : "Hold Track Position"],
+        ["P90 (Traffic Delay)", q90, q90 < 0 ? "Still Covered" : "Traffic Exposure Risk"],
+        ["P95 (Slow Stop + Traffic)", p95, p95 < 0 ? "Safe" : "Downside Puncture / Lost Spots"]
+      ].map(([lbl, val, note]) => `<tr><td>${lbl}</td><td style="color:${val < 0 ? '#22c55e' : '#ff4d4f'}">${val >= 0 ? '+' : ''}${val.toFixed(2)} s</td><td>${note}</td></tr>`).join("");
+
       const bins = Array.from({ length: 16 }, (_, b) => -10 + b * 1.25);
       const counts = bins.map((lo, idx) => deltas.filter(d => d >= lo && d < (bins[idx + 1] ?? 99)).length);
       chart.data.labels = bins.map(b => b.toFixed(1) + "s");
@@ -200,6 +231,8 @@
       chart.data.datasets[0].backgroundColor = bins.map(b => b < 0 ? "#22c55e" : "#ff4d4f");
       chart.update();
     }
+
+    document.getElementById("rerollBtn").addEventListener("click", runMC);
 
     fetch("./telemetry.json").then(r => r.json()).then(d => {
       realStd = d.real_lap_std;
